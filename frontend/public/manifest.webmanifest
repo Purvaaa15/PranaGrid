@@ -1,0 +1,10 @@
+{
+  "name": "PranaGrid Command & Paramedic PWA",
+  "short_name": "PranaGrid",
+  "description": "Transplant coordination dashboard and offline-capable paramedic companion (synthetic dev build)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "icons": []
+}

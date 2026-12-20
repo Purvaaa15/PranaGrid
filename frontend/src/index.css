@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Keep Leaflet map container layered cleanly beneath modals */
+.leaflet-container {
+  background: #0f172a;
+  z-index: 1;
+}

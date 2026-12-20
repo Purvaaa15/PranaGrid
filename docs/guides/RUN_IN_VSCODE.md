@@ -159,7 +159,30 @@ Set-Location D:\PranaGrid\services\coordinator-agent
 
 ---
 
-## Step 7 — Inspect Live Data (Optional)
+## Step 7 — Phase 4: Run `realtime-hub` (Node.js Socket.IO) & `frontend` (React PWA)
+
+Open **VS Code Terminal #6** (`realtime-hub`, port `8084`, uses native MongoDB `127.0.0.1:27017`):
+```powershell
+Set-Location D:\PranaGrid\services\realtime-hub
+Get-Content D:\PranaGrid\.env | ForEach-Object {
+    if ($_ -match '^([^#][^=]+)=(.*)$') {
+        [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim(), 'Process')
+    }
+}
+npm.cmd start
+```
+Verify: http://localhost:8084/healthz | http://localhost:8084/metrics
+
+Open **VS Code Terminal #7** (`frontend`, port `5173`):
+```powershell
+Set-Location D:\PranaGrid\frontend
+npm.cmd run dev
+```
+Open: **http://127.0.0.1:5173**
+
+---
+
+## Step 8 — Inspect Live Data (Optional)
 
 - **Redpanda topics:**
   ```powershell

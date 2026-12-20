@@ -1,7 +1,7 @@
 # PranaGrid — Project Status & Progress Tracker
 
 **Last Updated:** 2026-12-20
-**Current Phase:** Phase 3 — Python AI Coordinator Agent (**COMPLETE & VERIFIED**) — ready for Phase 4 (`realtime-hub` & `frontend`)
+**Current Phase:** Phase 4 — Real-Time Hub & Command Frontend (**COMPLETE & VERIFIED**) — ready for Phase 5 (End-to-End Redpanda Integration)
 
 ## Environment Assessment (Verified 2026-12-19)
 
@@ -126,16 +126,25 @@
 - [x] `pytest -v`: **6/6 passed** (`test_ocr.py`, `test_rag.py`, `test_workflow.py`)
 - [x] Live smoke test (`scripts/smoke_test.py`): **ALL PASSED in 5.3s** (pgvector RAG, real Tesseract OCR, LangGraph workflow, 9 checkpoints, idempotent replay, coordinator `403` / surgeon `APPROVED`)
 
+## Phase 4 Task Checklist (`services/realtime-hub/` & `frontend/`)
+
+### Completed & Verified (2026-12-20)
+- [x] `services/realtime-hub/`: Node.js + Express + TypeScript + Socket.IO + MongoDB + `kafkajs` optional bridge
+- [x] JWT handshake authentication, strict role-based room authorization (`room:case_*`, `room:hospital_*`, `room:ambulance_*`, `room:traffic_*`), event deduplication, message acknowledgments, per-socket sliding-window rate limiting
+- [x] `npm.cmd test`: **3/3 passed** (room auth, dedup, live Socket.IO auth/ack/dedup/broadcast) + `tsc` build clean
+- [x] Live native MongoDB **8.2.7** persistence + unique-index deduplication verified (`{ ok1: true, ok2: false, count: 1 }`)
+- [x] `frontend/`: React + Vite + TypeScript + Redux Toolkit + Redux Saga + Tailwind CSS + Leaflet + Recharts + Paramedic PWA (`manifest.webmanifest` + shell-only `sw.js`)
+- [x] All 6 role views implemented (`DashboardPage`, `WarRoomPage` with interactive Leaflet map & chat, `AllocationPage` with policy breakdown & approval gate, `ReadinessPage` with freshness/expiration badges, `AuditVerifierPage` with tamper-demo, `ParamedicPwaPage` with offline queue & GPS consent toggle, `RerouteModal` with SOP citations)
+- [x] `frontend` production build (`tsc && vite build`): **0 errors** (`dist/assets/index-DikuSrdH.js`, `233.21 kB` gzipped)
+
 ## Known Issues & Risks
 
 1. **Native PostgreSQL 18 / Redis on host:** Occupied ports `5432` and `6379`; mitigated cleanly in `.env` (`POSTGRES_PORT=5433`, `REDIS_PORT=6380`).
-2. **Windows IPv6 `localhost` stall with `libpq`/`psycopg`:** Fixed in `app/config.py` by mapping `localhost` → `127.0.0.1` (leaves Docker service hostnames like `postgres` untouched).
-3. **Java 21 not installed:** `allocation-service` compiles cleanly to Java 21 bytecode (`--release 21`) on JDK 23.
-4. **Ephemeral Ed25519 checkpoint key in dev:** Production deployments must supply persistent KMS-managed keys.
-5. **No `protoc` binary installed on host:** gRPC uses `pranagrid-json` codec over HTTP/2; canonical `.proto` is maintained in `contracts/protobuf/telemetry.proto`.
-6. **Local demo embeddings & templates:** `GEMINI_API_KEY`/`GROQ_API_KEY` are unset; coordinator runs deterministically offline with `HashEmbeddingProvider` and `DETERMINISTIC_TEMPLATE` rationales. Replace `SYNTHETIC_DEMO_SOP` with official NOTTO/ROTTO PDFs before any pilot.
-7. **PowerShell ExecutionPolicy blocks `npm.ps1` and direct `.ps1` execution:** Use `npm.cmd` and `powershell -ExecutionPolicy Bypass -File ...`.
+2. **Windows IPv6 `localhost` stall with `libpq`/`psycopg`:** Fixed in `coordinator-agent/app/config.py`.
+3. **Frontend chunk warning:** Vite noted main bundle is `796 kB` (`233 kB` gzipped) due to Leaflet + Recharts; consider lazy route code-splitting in Phase 6 hardening.
+4. **Simulated demo mode in frontend:** Dashboard currently defaults to `SIMULATED DEMO DATA` until Phase 5 wires full REST + Socket.IO integration across all 5 services.
+5. **Ephemeral Ed25519 key / local RAG embeddings / no `protoc`:** Tracked from Phases 1–3; production hardening items.
 
 ## Next Step
 
-- **Phase 3 is COMPLETE.** Say **"start Phase 4"** (and optionally **"commit & push Phase 3"**) to build **`services/realtime-hub/`** (Node.js + Express + TypeScript + Socket.IO + MongoDB) and **`frontend/`** (React + TypeScript + Redux Toolkit + Redux Saga + Tailwind CSS + Paramedic PWA).
+- **Phase 4 is COMPLETE.** Say **"commit & push Phase 4 and start Phase 5"** to wire full end-to-end **Redpanda integration** across Java (`allocation-service` outbox relay) → Go (`telemetry-service`) → Python (`coordinator-agent`) → Node.js (`realtime-hub`) → React (`frontend`), and execute the 17-step end-to-end transplant scenario.
