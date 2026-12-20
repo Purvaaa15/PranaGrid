@@ -1,0 +1,109 @@
+# PranaGrid — Project Status & Progress Tracker
+
+**Last Updated:** 2026-12-20
+**Current Phase:** Phase 1 — Java Allocation & Cryptographic Audit Service (**COMPLETE & VERIFIED**) — ready for Phase 2 (`telemetry-service`)
+
+## Environment Assessment (Verified 2026-12-19)
+
+| Component | Status | Version / Details |
+|---|---|---|
+| OS | Verified | Windows 11 (`NT 10.0.26300.0`, amd64) |
+| CPU | Verified | 12 logical processors (`Intel64 Family 6 Model 186 Stepping 3`) |
+| RAM | Verified | 15.65 GB total, ~4.01 GB available at inspection (74% load) |
+| Git | Found | `2.46.0.windows.1` |
+| Java | Partial | Oracle JDK `23.0.1` and `25.0.2 LTS` installed (`JAVA_HOME` unset; **JDK 21 not installed**) |
+| Maven | Found | Apache Maven `3.9.14` (verified with explicit `JAVA_HOME=C:\Program Files\Java\jdk-23`) |
+| Python | Found | `3.10.11` (`C:\Users\purva\AppData\Local\Programs\Python\Python310\python.exe`), `pip` found |
+| Node.js / npm | Found | Node `v24.14.0`, `npm.cmd` `11.9.0` (`npm.ps1` blocked by PS ExecutionPolicy) |
+| PostgreSQL (native) | Found | `psql` `18.4` (**no TimescaleDB or pgvector extensions installed**) |
+| Redis (native) | Found | Binaries in `C:\Program Files\Redis\` (sandbox blocked execution with DLL relocation error) |
+| MongoDB (native) | Found | `mongod` `v8.2.7` |
+| **Docker / Compose** | **Verified** | Installed and running (`pranagrid-redpanda`, `pranagrid-postgres`, `pranagrid-redis` all `healthy`) |
+| **Go** | **MISSING** | Required for Phase 2 (`telemetry-service`) |
+| **k3d / kubectl** | **MISSING** | Required for Phase 6 (Kubernetes deployment) |
+| **make** | **MISSING** | Workaround provided via `infrastructure/scripts/infra.ps1` |
+| WSL2 | Restricted | `wsl.exe` exists; `wsl --status` denied in sandbox |
+
+## Phase 0 Task Checklist
+
+### Completed (Artifacts Created & Statically Validated)
+- [x] Inspect workspace (`d:\PranaGrid` was empty) and host environment
+- [x] Initialize Git repository
+- [x] Create `.gitignore` and `.gitattributes` (enforcing LF for `.sh`/`.sql`/`.yml`)
+- [x] Create `.env.example` (configurable ports, zero real secrets, resource caps)
+- [x] Create `README.md` and `Makefile`
+- [x] Create `infrastructure/docker/docker-compose.yml` (Redpanda, PostgreSQL 16 `timescaledb-ha`, Redis 7.4; 2.0 GB hard cap; loopback ports; healthchecks; persistent volumes)
+- [x] Create `infrastructure/docker/postgres/init/01-init-extensions-and-dbs.sh` (isolated per-service DBs, least-privilege roles, `timescaledb`, `vector`, `pgcrypto`)
+- [x] Create `infrastructure/scripts/create-topics.ps1` and `create-topics.sh` (16 core topics + 5 DLQs)
+- [x] Create `infrastructure/scripts/infra.ps1` and `verify-infra.ps1`
+- [x] Create `infrastructure/README.md`
+- [x] Create `contracts/events/envelope.schema.json`
+- [x] Create `docs/architecture/EVENT_REGISTRY.md`
+- [x] Create `docs/decisions/ADR-0001-phase0-infrastructure.md`
+
+### Completed & Verified (Phase 0 Exit Criteria Met)
+- [x] Install Docker Desktop (WSL2 backend) on host
+- [x] Copy `.env.example` to `.env` and remap host ports (`POSTGRES_PORT=5433`, `REDIS_PORT=6380`)
+- [x] Run `.\infrastructure\scripts\infra.ps1 up` — all 3 containers reached `healthy`
+- [x] Run `.\infrastructure\scripts\infra.ps1 topics` — all 21 topics (16 core + 5 DLQ) created
+- [x] Run `.\infrastructure\scripts\infra.ps1 verify` — all 5/5 checks PASSED including Redpanda produce/consume roundtrip
+- [x] Verify volume persistence across `infra.ps1 down` + `infra.ps1 up` — all 21 topics persisted
+
+## Measured Resource Usage (2026-12-20, verified post-fix idle baseline)
+
+| Container | CPU % | Mem Usage | Mem Limit | Mem % |
+|---|---|---|---|---|
+| `pranagrid-redpanda` | `7.77%` | `203.5 MiB` | `1 GiB` | `19.87%` |
+| `pranagrid-postgres` | `0.08%` | `56.76 MiB` | `768 MiB` | `7.39%` |
+| `pranagrid-redis` | `1.16%` | `6.621 MiB` | `256 MiB` | `2.59%` |
+| **Total** | — | **~266.88 MiB (~0.26 GB)** | **2.0 GiB** | **13.03%** |
+
+## Tests Passed / Failed / Unverified
+
+- **Passed (Live Verified 2026-12-20):**
+  - `docker compose config --quiet` exited `0`.
+  - All 3 containers (`pranagrid-redpanda`, `pranagrid-postgres`, `pranagrid-redis`) started and reported `healthy` (`127.0.0.1:5433->5432`, `127.0.0.1:6380->6379`, Redpanda `9644/18081/18082/19092`).
+  - All 21 Redpanda topics created (`16` core + `5` `.dlq`, `PARTITIONS=1`, `REPLICAS=1`).
+  - Redpanda cluster health (`Healthy: true`) and probe topic produce/consume roundtrip (`probe-0388ec7061384694a409ba6a605650fa`).
+  - PostgreSQL extensions confirmed: `pranagrid_allocation` (`pgcrypto,plpgsql,uuid-ossp`), `pranagrid_telemetry` (`pgcrypto,plpgsql,timescaledb`), `pranagrid_coordinator` (`pgcrypto,plpgsql,vector`).
+  - PostgreSQL least-privilege DB isolation confirmed (all 3 cross-DB connect attempts denied).
+  - Redis authenticated `PING` + `SET`/`GET`/`DEL` roundtrip verified.
+  - Persistence verified: `infra.ps1 down` + `infra.ps1 up` restored all 3 containers `healthy` in ~6s with all 21 topics intact.
+  - Combined idle memory usage **~267 MiB**, well under the 2.0–2.5 GB budget.
+- **Passed (Static Checks):**
+  - PowerShell AST syntax parse passed for `infra.ps1`, `verify-infra.ps1`, and `create-topics.ps1`.
+  - JSON Schema (`contracts/events/envelope.schema.json`) parsed via Python 3.10.
+  - LF line endings verified on `01-init-extensions-and-dbs.sh`, `create-topics.sh`, `docker-compose.yml`, and `Makefile`.
+- **Failed:** None.
+- **Unverified:** None for Phase 0.
+
+## Phase 1 Task Checklist (`services/allocation-service/`)
+
+### Completed & Verified (2026-12-20)
+- [x] Spring Boot 3.4.5 + Maven project (`--release 21` bytecode target, compiles on JDK 23) + multi-stage `Dockerfile`
+- [x] Flyway migrations (`V1__init_schema.sql`, `V2__seed_demo_matching_policy.sql`) applied cleanly on PostgreSQL 16 (`localhost:5433/pranagrid_allocation`)
+- [x] Hibernate `ddl-auto: validate` passed
+- [x] Versioned REST APIs (`/api/v1`) with OpenAPI/Swagger UI (`/swagger-ui.html`) and structured JSON logging + correlation IDs
+- [x] Stateless JWT authentication + RBAC (`SUPER_ADMIN`, `HOSPITAL_COORDINATOR`, `TRANSPLANT_SURGEON`, `COMPLIANCE_AUDITOR`, etc.) + hospital-level tenant scoping
+- [x] Hospital registration, verification, activation, suspension
+- [x] Recipient, donor organ, and waitlist management
+- [x] Policy-versioned deterministic matching engine (`DEV_DEMO_POLICY:v1` flagged `UNVALIDATED_SYNTHETIC_DEMO`), explanation breakdown, bit-for-bit reproduction API, and fairness summary
+- [x] Human-authorized allocation workflow (always starts `PENDING_APPROVAL`; coordinator blocked with `403`; surgeon approval required)
+- [x] Append-only SHA-256 hash-chained audit ledger (`pg_advisory_xact_lock`, DB append-only trigger, `PAYLOAD_HASH_MISMATCH` / `SEQUENCE_GAP` / `PREV_HASH_MISMATCH` detection) + Ed25519 signed checkpoints
+- [x] Transactional outbox table (`outbox_events`) writing standard PranaGrid Event Envelope JSON (ready for Phase 5 Redpanda relay)
+- [x] CSV bulk import (Apache Commons CSV, UTF-8 BOM stripping, duplicate detection, `PARTIAL_SUCCESS`, row-level error reports, job history)
+- [x] Unit test suite: **12/12 passed** (`AuditServiceTest`, `AuditSignerTest`, `BulkImportServiceTest`, `MatchingEngineTest`, `JwtServiceTest`)
+- [x] Live end-to-end smoke test (`scripts/smoke-test.ps1`): **12/12 checks passed** including live PostgreSQL tamper detection & restoration
+
+## Known Issues & Risks
+
+1. **Native PostgreSQL 18 / Redis on host:** Occupied ports `5432` and `6379`; mitigated cleanly in `.env` (`POSTGRES_PORT=5433`, `REDIS_PORT=6380`).
+2. **Java 21 not installed:** JDK 23.0.1 and 25.0.2 are installed; `JAVA_HOME` is unset. `allocation-service` compiles cleanly to Java 21 bytecode (`--release 21`) on JDK 23.
+3. **Ephemeral Ed25519 checkpoint key in dev:** Production deployments must supply persistent KMS-managed `AUDIT_ED25519_PRIVATE_KEY_BASE64` + `AUDIT_ED25519_PUBLIC_KEY_BASE64`.
+4. **Mockito inline mock-maker warning on JDK 23:** Non-blocking warning during unit tests; works normally.
+5. **Go not installed:** Required before starting **Phase 2 (`telemetry-service`)** (`winget install -e --id GoLang.Go`).
+6. **PowerShell ExecutionPolicy blocks `npm.ps1` and direct `.ps1` execution:** Use `npm.cmd` and `powershell -ExecutionPolicy Bypass -File ...`.
+
+## Next Step
+
+- **Phase 1 is COMPLETE.** Install **Go** (`winget install -e --id GoLang.Go`) and say **"start Phase 2"** to build **`services/telemetry-service/`** (Go + gRPC + TimescaleDB + Redis + standalone IoT ambulance simulator).

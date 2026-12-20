@@ -1,0 +1,94 @@
+# ============================================
+# PranaGrid Monorepo .gitignore
+# ============================================
+
+# --- Environment & Secrets (NEVER commit real secrets) ---
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+
+# --- OS & Editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.iml
+
+# --- Logs & Temp ---
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+*.pid
+
+# --- Docker / Local Volumes ---
+infrastructure/docker/data/
+infrastructure/docker/volumes/
+*.rdb
+dump.rdb
+
+# --- Java / Maven (Phase 1: allocation-service) ---
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+
+# --- Go (Phase 2: telemetry-service) ---
+services/telemetry-service/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.txt
+
+# --- Python (Phase 3: coordinator-agent) ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# --- Node.js / React (Phase 4: realtime-hub & frontend) ---
+node_modules/
+frontend/dist/
+services/realtime-hub/dist/
+.npm/
+.eslintcache
+*.tsbuildinfo
+
+# --- Uploaded / Sensitive Test Documents (OCR, synthetic PDFs) ---
+uploads/
+*.pdf
+!docs/**/*.pdf
+!samples/**/*.pdf
+
+# --- Kubernetes / Local Secrets ---
+infrastructure/k3d/*.kubeconfig
+kubeconfig*

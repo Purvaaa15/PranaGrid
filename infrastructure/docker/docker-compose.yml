@@ -1,0 +1,154 @@
+# =============================================================================
+# PranaGrid Phase 0 — Local Development Infrastructure
+# =============================================================================
+# Combined hard memory limit: 1024m + 768m + 256m = 2048m (2.0 GB)
+# Designed for 8-16 GB RAM laptops without ZooKeeper or heavyweight JVMs.
+#
+# Usage (from repository root):
+#   docker compose --env-file .env -f infrastructure/docker/docker-compose.yml up -d --wait
+# =============================================================================
+
+name: pranagrid
+
+networks:
+  pranagrid-net:
+    name: pranagrid-net
+    driver: bridge
+
+volumes:
+  redpanda_data:
+    name: pranagrid-redpanda-data
+  postgres_data:
+    name: pranagrid-postgres-data
+  redis_data:
+    name: pranagrid-redis-data
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. Redpanda — Kafka-compatible Event Backbone (single node, dev-container)
+  # ---------------------------------------------------------------------------
+  redpanda:
+    image: ${REDPANDA_IMAGE:-docker.redpanda.com/redpandadata/redpanda:v26.2.6}
+    container_name: pranagrid-redpanda
+    restart: unless-stopped
+    command:
+      - redpanda
+      - start
+      - --kafka-addr=internal://0.0.0.0:${REDPANDA_KAFKA_INTERNAL_PORT:-9092},external://0.0.0.0:${REDPANDA_KAFKA_EXTERNAL_PORT:-19092}
+      - --advertise-kafka-addr=internal://redpanda:${REDPANDA_KAFKA_INTERNAL_PORT:-9092},external://localhost:${REDPANDA_KAFKA_EXTERNAL_PORT:-19092}
+      - --pandaproxy-addr=internal://0.0.0.0:8082,external://0.0.0.0:${REDPANDA_PANDAPROXY_PORT:-18082}
+      - --advertise-pandaproxy-addr=internal://redpanda:8082,external://localhost:${REDPANDA_PANDAPROXY_PORT:-18082}
+      - --schema-registry-addr=internal://0.0.0.0:8081,external://0.0.0.0:${REDPANDA_SCHEMA_REGISTRY_PORT:-18081}
+      - --rpc-addr=redpanda:33145
+      - --advertise-rpc-addr=redpanda:33145
+      - --mode=dev-container
+      - --smp=${REDPANDA_SMP:-1}
+      - --memory=${REDPANDA_MEMORY:-768M}
+      - --reserve-memory=0M
+      - --default-log-level=warn
+    ports:
+      - "127.0.0.1:${REDPANDA_KAFKA_EXTERNAL_PORT:-19092}:${REDPANDA_KAFKA_EXTERNAL_PORT:-19092}"
+      - "127.0.0.1:${REDPANDA_SCHEMA_REGISTRY_PORT:-18081}:${REDPANDA_SCHEMA_REGISTRY_PORT:-18081}"
+      - "127.0.0.1:${REDPANDA_PANDAPROXY_PORT:-18082}:${REDPANDA_PANDAPROXY_PORT:-18082}"
+      - "127.0.0.1:${REDPANDA_ADMIN_PORT:-9644}:9644"
+    volumes:
+      - redpanda_data:/var/lib/redpanda/data
+    networks:
+      - pranagrid-net
+    mem_limit: ${REDPANDA_MEM_LIMIT:-1024m}
+    cpus: ${REDPANDA_CPUS:-1.0}
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  # 2. PostgreSQL 16 + TimescaleDB + pgvector (Single Node, Logical DB per Service)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: ${TIMESCALEDB_IMAGE:-timescale/timescaledb-ha:pg16}
+    container_name: pranagrid-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${POSTGRES_SUPERUSER:-pranagrid_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Set POSTGRES_SUPERUSER_PASSWORD in .env}
+      PGDATA: /home/postgres/pgdata/data
+      ALLOCATION_DB_NAME: ${ALLOCATION_DB_NAME:-pranagrid_allocation}
+      ALLOCATION_DB_USER: ${ALLOCATION_DB_USER:-allocation_user}
+      ALLOCATION_DB_PASSWORD: ${ALLOCATION_DB_PASSWORD:?Set ALLOCATION_DB_PASSWORD in .env}
+      TELEMETRY_DB_NAME: ${TELEMETRY_DB_NAME:-pranagrid_telemetry}
+      TELEMETRY_DB_USER: ${TELEMETRY_DB_USER:-telemetry_user}
+      TELEMETRY_DB_PASSWORD: ${TELEMETRY_DB_PASSWORD:?Set TELEMETRY_DB_PASSWORD in .env}
+      COORDINATOR_DB_NAME: ${COORDINATOR_DB_NAME:-pranagrid_coordinator}
+      COORDINATOR_DB_USER: ${COORDINATOR_DB_USER:-coordinator_user}
+      COORDINATOR_DB_PASSWORD: ${COORDINATOR_DB_PASSWORD:?Set COORDINATOR_DB_PASSWORD in .env}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-128MB}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-4MB}
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-50}
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - effective_cache_size=384MB
+      - -c
+      - timezone=UTC
+      - -c
+      - log_timezone=UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # CRITICAL: timescale/timescaledb-ha uses /home/postgres/pgdata/data (NOT /var/lib/postgresql/data)
+      - postgres_data:/home/postgres/pgdata/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - pranagrid-net
+    mem_limit: ${POSTGRES_MEM_LIMIT:-768m}
+    cpus: ${POSTGRES_CPUS:-1.0}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SUPERUSER:-pranagrid_admin} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  # ---------------------------------------------------------------------------
+  # 3. Redis 7.4 — Low-Latency Live State & Telemetry Cache
+  # ---------------------------------------------------------------------------
+  redis:
+    image: ${REDIS_IMAGE:-redis:7.4-alpine}
+    container_name: pranagrid-redis
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server
+        --requirepass "$$REDIS_PASSWORD"
+        --appendonly yes
+        --appendfsync everysec
+        --maxmemory ${REDIS_MAXMEMORY:-192mb}
+        --maxmemory-policy allkeys-lru
+        --save 60 100
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - pranagrid-net
+    mem_limit: ${REDIS_MEM_LIMIT:-256m}
+    cpus: ${REDIS_CPUS:-0.5}
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s

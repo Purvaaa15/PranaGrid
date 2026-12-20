@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pranagrid.local/contracts/events/envelope.schema.json",
+  "title": "PranaGrid Event Envelope",
+  "description": "Standard versioned envelope required for all events published to Redpanda topics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_type",
+    "event_version",
+    "occurred_at",
+    "producer",
+    "correlation_id",
+    "payload"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier for this event instance (used for idempotency / deduplication)."
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+      "description": "Dot-delimited event type matching the topic name (e.g., telemetry.breach)."
+    },
+    "event_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Schema version of the payload."
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC ISO-8601 timestamp when the domain event occurred."
+    },
+    "producer": {
+      "type": "string",
+      "enum": [
+        "iot-simulator",
+        "allocation-service",
+        "telemetry-service",
+        "coordinator-agent",
+        "realtime-hub",
+        "hospital-readiness"
+      ],
+      "description": "Originating service or component."
+    },
+    "correlation_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "End-to-end correlation ID propagated across downstream events."
+    },
+    "case_id": {
+      "type": ["string", "null"],
+      "description": "Optional transplant/transport case identifier when event is case-scoped."
+    },
+    "causation_id": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "Optional event_id of the upstream event that triggered this event."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Event-specific versioned payload defined in topic-specific schemas."
+    }
+  }
+}
