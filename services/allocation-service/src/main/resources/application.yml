@@ -1,0 +1,79 @@
+server:
+  port: ${ALLOCATION_SERVICE_PORT:8081}
+  error:
+    include-stacktrace: never
+    include-message: never
+
+spring:
+  application:
+    name: allocation-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${ALLOCATION_DB_NAME:pranagrid_allocation}
+    username: ${ALLOCATION_DB_USER:allocation_user}
+    password: ${ALLOCATION_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 10000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        format_sql: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+  jackson:
+    time-zone: UTC
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+pranagrid:
+  env: ${PRANAGRID_ENV:development}
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER:pranagrid-local}
+      secret: ${JWT_SECRET:}
+      expiry-minutes: ${JWT_EXPIRY_MINUTES:60}
+    seed-dev-users: ${ALLOCATION_SEED_DEV_USERS:true}
+    dev-admin-password: ${DEV_ADMIN_PASSWORD:}
+    dev-coordinator-password: ${DEV_COORDINATOR_PASSWORD:}
+    dev-surgeon-password: ${DEV_SURGEON_PASSWORD:}
+    dev-auditor-password: ${DEV_AUDITOR_PASSWORD:}
+  audit:
+    # Optional Base64-encoded PKCS#8 Ed25519 private key. If empty in development,
+    # an ephemeral dev keypair is generated on startup with a warning log.
+    ed25519-private-key-base64: ${AUDIT_ED25519_PRIVATE_KEY_BASE64:}
+    ed25519-key-id: ${AUDIT_ED25519_KEY_ID:local-dev-ed25519-v1}
+
+logging:
+  pattern:
+    console: '{"ts":"%d{yyyy-MM-dd''T''HH:mm:ss.SSSXXX}","level":"%level","logger":"%logger{36}","corrId":"%X{correlationId}","msg":"%replace(%msg){''[\r\n]'','' ''}"}%n'
+  level:
+    root: INFO
+    org.pranagrid.allocation: INFO
