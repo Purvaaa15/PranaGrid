@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package pranagrid.telemetry.v1;
+
+option go_package = "github.com/Purvaaa15/PranaGrid/services/telemetry-service/proto/telemetryv1;telemetryv1";
+
+// Service-local mirror of contracts/protobuf/telemetry.proto.
+service TelemetryService {
+  rpc GetLiveViability (CaseRequest) returns (ViabilityResponse);
+  rpc GetLatestTelemetry (CaseRequest) returns (TelemetryPoint);
+  rpc GetTransportStatus (CaseRequest) returns (TransportStatusResponse);
+  rpc StreamTelemetry (CaseRequest) returns (stream TelemetryPoint);
+}
+
+message CaseRequest {
+  string case_id = 1;
+}
+
+message TelemetryPoint {
+  string event_id = 1;
+  string case_id = 2;
+  string ambulance_id = 3;
+  string product_type = 4;
+  double latitude = 5;
+  double longitude = 6;
+  double speed_kmph = 7;
+  double temperature_c = 8;
+  double shock_g = 9;
+  double humidity_pct = 10;
+  string sensor_health = 11;
+  string recorded_at = 12;
+  string received_at = 13;
+  bool delayed = 14;
+}
+
+message ViabilityResponse {
+  string case_id = 1;
+  string product_type = 2;
+  string model_validation_status = 3;
+  string clinical_viability_status = 4;
+  string storage_compliance_status = 5;
+  bool breach_active = 6;
+  double cumulative_excursion_seconds = 7;
+  double transport_eta_minutes = 8;
+  double operational_deadline_remaining_minutes = 9;
+  double estimated_remaining_window_minutes = 10;
+  double uncertainty_minutes = 11;
+  string model_limitations = 12;
+  string evaluated_at = 13;
+}
+
+message TransportStatusResponse {
+  string case_id = 1;
+  string ambulance_id = 2;
+  string product_type = 3;
+  string status = 4;
+  bool sensor_online = 5;
+  bool breach_active = 6;
+  string last_telemetry_at = 7;
+  TelemetryPoint latest = 8;
+  ViabilityResponse viability = 9;
+}

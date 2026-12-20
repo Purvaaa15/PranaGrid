@@ -1,7 +1,7 @@
 # PranaGrid — Project Status & Progress Tracker
 
 **Last Updated:** 2026-12-20
-**Current Phase:** Phase 1 — Java Allocation & Cryptographic Audit Service (**COMPLETE & VERIFIED**) — ready for Phase 2 (`telemetry-service`)
+**Current Phase:** Phase 2 — Go Telemetry & Viability Service (**COMPLETE & VERIFIED**) — ready for Phase 3 (`coordinator-agent`)
 
 ## Environment Assessment (Verified 2026-12-19)
 
@@ -19,7 +19,7 @@
 | Redis (native) | Found | Binaries in `C:\Program Files\Redis\` (sandbox blocked execution with DLL relocation error) |
 | MongoDB (native) | Found | `mongod` `v8.2.7` |
 | **Docker / Compose** | **Verified** | Installed and running (`pranagrid-redpanda`, `pranagrid-postgres`, `pranagrid-redis` all `healthy`) |
-| **Go** | **MISSING** | Required for Phase 2 (`telemetry-service`) |
+| **Go** | **Verified** | `go version go1.27.5 windows/amd64` (`C:\Program Files\Go\bin\go.exe`) |
 | **k3d / kubectl** | **MISSING** | Required for Phase 6 (Kubernetes deployment) |
 | **make** | **MISSING** | Workaround provided via `infrastructure/scripts/infra.ps1` |
 | WSL2 | Restricted | `wsl.exe` exists; `wsl --status` denied in sandbox |
@@ -95,15 +95,33 @@
 - [x] Unit test suite: **12/12 passed** (`AuditServiceTest`, `AuditSignerTest`, `BulkImportServiceTest`, `MatchingEngineTest`, `JwtServiceTest`)
 - [x] Live end-to-end smoke test (`scripts/smoke-test.ps1`): **12/12 checks passed** including live PostgreSQL tamper detection & restoration
 
+## Phase 2 Task Checklist (`services/telemetry-service/`)
+
+### Completed & Verified (2026-12-20)
+- [x] Authoritative gRPC contract at `contracts/protobuf/telemetry.proto` (mirrored at `services/telemetry-service/proto/telemetry.proto`)
+- [x] Go 1.27.5 module (`go.mod` / `go.sum`) + multi-stage `Dockerfile`
+- [x] TimescaleDB schema (`migrations/001_init_timescaledb.sql`) with `telemetry_readings` hypertable, 30-day retention policy, `transport_cases`, `telemetry_alerts`, and idempotent `processed_events`
+- [x] Strict telemetry validator (rejects malformed JSON, invalid UUIDs, out-of-range coordinates/temp/speed/humidity, unsupported product types; flags delayed events)
+- [x] Product-specific condition monitoring & viability interface (`UNVALIDATED_SYNTHETIC_DEMO`) separating clinical viability status, storage-condition compliance, transport ETA, and remaining operational deadline + uncertainty
+- [x] Redis live-state caching (`latest`, `viability`, `status`, and `live` hash with TTL)
+- [x] Redpanda consumer (`telemetry.raw`, manual offset commit) + producer (`telemetry.updated`, `telemetry.breach`, `viability.warning`, `sensor.offline`, `telemetry.raw.dlq`)
+- [x] Background `OfflineMonitor` emitting `sensor.offline` once per outage
+- [x] gRPC server (`:50051`, `GetLiveViability`, `GetLatestTelemetry`, `GetTransportStatus`, `StreamTelemetry` using `pranagrid-json` codec) + `cmd/grpc-probe`
+- [x] HTTP health/metrics/debug server (`:8082`: `/healthz`, `/readyz`, `/metrics`, `/api/v1/cases/{caseId}/status`)
+- [x] Standalone multi-ambulance 1 Hz IoT simulator (`cmd/simulator`: normal kidney, heart breach+shock, blood RBC sensor dropout)
+- [x] Go unit tests: **all passed** (`validator`, `viability`, `processor`)
+- [x] Live Phase 2 smoke test (`scripts/smoke-test.ps1`): **ALL PASSED** (19 readings persisted, 6 breaches, 3 sensor-offline alerts, Redis verified, all 4 gRPC RPCs verified live)
+- [x] VS Code step-by-step run guide (`docs/guides/RUN_IN_VSCODE.md`)
+
 ## Known Issues & Risks
 
 1. **Native PostgreSQL 18 / Redis on host:** Occupied ports `5432` and `6379`; mitigated cleanly in `.env` (`POSTGRES_PORT=5433`, `REDIS_PORT=6380`).
 2. **Java 21 not installed:** JDK 23.0.1 and 25.0.2 are installed; `JAVA_HOME` is unset. `allocation-service` compiles cleanly to Java 21 bytecode (`--release 21`) on JDK 23.
 3. **Ephemeral Ed25519 checkpoint key in dev:** Production deployments must supply persistent KMS-managed `AUDIT_ED25519_PRIVATE_KEY_BASE64` + `AUDIT_ED25519_PUBLIC_KEY_BASE64`.
 4. **Mockito inline mock-maker warning on JDK 23:** Non-blocking warning during unit tests; works normally.
-5. **Go not installed:** Required before starting **Phase 2 (`telemetry-service`)** (`winget install -e --id GoLang.Go`).
+5. **No `protoc` binary installed on host:** gRPC uses `pranagrid-json` codec over HTTP/2 gRPC transport; canonical `.proto` is maintained in `contracts/protobuf/telemetry.proto` for binary stub generation when `protoc` is available.
 6. **PowerShell ExecutionPolicy blocks `npm.ps1` and direct `.ps1` execution:** Use `npm.cmd` and `powershell -ExecutionPolicy Bypass -File ...`.
 
 ## Next Step
 
-- **Phase 1 is COMPLETE.** Install **Go** (`winget install -e --id GoLang.Go`) and say **"start Phase 2"** to build **`services/telemetry-service/`** (Go + gRPC + TimescaleDB + Redis + standalone IoT ambulance simulator).
+- **Phase 2 is COMPLETE.** Say **"start Phase 3"** to build **`services/coordinator-agent/`** (Python + FastAPI + LangGraph + citation-aware RAG with pgvector + OCR document extraction + emergency coordination packet + human approval workflow).
