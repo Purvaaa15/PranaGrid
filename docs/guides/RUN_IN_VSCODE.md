@@ -129,7 +129,37 @@ powershell -ExecutionPolicy Bypass -File .\scripts\smoke-test.ps1
 
 ---
 
-## Step 6 — Inspect Live Data (Optional)
+## Step 6 — Phase 3: Run `coordinator-agent` (Python + FastAPI + LangGraph + pgvector + OCR)
+
+Open **VS Code Terminal #5**:
+
+```powershell
+Set-Location D:\PranaGrid\services\coordinator-agent
+
+Get-Content D:\PranaGrid\.env | ForEach-Object {
+    if ($_ -match '^([^#][^=]+)=(.*)$') {
+        [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim(), 'Process')
+    }
+}
+
+.\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8083 --reload
+```
+
+Verify in your browser:
+- **Swagger UI:** http://localhost:8083/docs
+- **Health:** http://localhost:8083/healthz
+- **Metrics:** http://localhost:8083/metrics
+
+Run Phase 3 automated checks:
+```powershell
+Set-Location D:\PranaGrid\services\coordinator-agent
+.\.venv\Scripts\pytest.exe -v
+.\.venv\Scripts\python.exe scripts\smoke_test.py
+```
+
+---
+
+## Step 7 — Inspect Live Data (Optional)
 
 - **Redpanda topics:**
   ```powershell

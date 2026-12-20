@@ -1,7 +1,7 @@
 # PranaGrid — Project Status & Progress Tracker
 
 **Last Updated:** 2026-12-20
-**Current Phase:** Phase 2 — Go Telemetry & Viability Service (**COMPLETE & VERIFIED**) — ready for Phase 3 (`coordinator-agent`)
+**Current Phase:** Phase 3 — Python AI Coordinator Agent (**COMPLETE & VERIFIED**) — ready for Phase 4 (`realtime-hub` & `frontend`)
 
 ## Environment Assessment (Verified 2026-12-19)
 
@@ -113,15 +113,29 @@
 - [x] Live Phase 2 smoke test (`scripts/smoke-test.ps1`): **ALL PASSED** (19 readings persisted, 6 breaches, 3 sensor-offline alerts, Redis verified, all 4 gRPC RPCs verified live)
 - [x] VS Code step-by-step run guide (`docs/guides/RUN_IN_VSCODE.md`)
 
+## Phase 3 Task Checklist (`services/coordinator-agent/`)
+
+### Completed & Verified (2026-12-20)
+- [x] Python 3.10 + FastAPI + Uvicorn + Pydantic v2 isolated `.venv` + `Dockerfile`
+- [x] pgvector schema (`migrations/001_init_pgvector.sql`) applied cleanly on `pranagrid_coordinator` (`guideline_documents`, `guideline_chunks` `vector(384)`, `hospital_readiness`, `coordinator_workflows`, `workflow_checkpoints`, `document_verifications`, `document_access_logs`, `coordinator_events_outbox`, `processed_events`)
+- [x] Citation-aware RAG compliance engine (`rag/`) with deterministic 384-dim `HashEmbeddingProvider` (zero PyTorch/GPU download; pluggable for cloud embeddings), PDF text extraction (`pypdf`), and clearly labeled `SYNTHETIC_DEMO_SOP` seed docs
+- [x] Tesseract OCR document verification pipeline (`ocr/verifier.py`) wired to `C:\Program Files\Tesseract-OCR\tesseract.exe`, conflict/anomaly flagging, access logs, and mandatory human-review disclaimer
+- [x] Explicit LangGraph `StateGraph` emergency coordinator (`agents/workflow.py`) with PostgreSQL step checkpoints, idempotency by `event_id`, freshness-aware hospital readiness evaluation, Haversine ETA feasibility, emergency coordination packet, and mandatory `AWAITING_HUMAN_APPROVAL` gate
+- [x] Pluggable rationale generator (`app/llm.py`) — Gemini REST API when `GEMINI_API_KEY` set, deterministic template fallback otherwise
+- [x] Optional Redpanda background worker (`app/broker.py`) for `telemetry.breach`, `viability.warning`, `hospital.icu_unavailable` + outbox relay
+- [x] `pytest -v`: **6/6 passed** (`test_ocr.py`, `test_rag.py`, `test_workflow.py`)
+- [x] Live smoke test (`scripts/smoke_test.py`): **ALL PASSED in 5.3s** (pgvector RAG, real Tesseract OCR, LangGraph workflow, 9 checkpoints, idempotent replay, coordinator `403` / surgeon `APPROVED`)
+
 ## Known Issues & Risks
 
 1. **Native PostgreSQL 18 / Redis on host:** Occupied ports `5432` and `6379`; mitigated cleanly in `.env` (`POSTGRES_PORT=5433`, `REDIS_PORT=6380`).
-2. **Java 21 not installed:** JDK 23.0.1 and 25.0.2 are installed; `JAVA_HOME` is unset. `allocation-service` compiles cleanly to Java 21 bytecode (`--release 21`) on JDK 23.
-3. **Ephemeral Ed25519 checkpoint key in dev:** Production deployments must supply persistent KMS-managed `AUDIT_ED25519_PRIVATE_KEY_BASE64` + `AUDIT_ED25519_PUBLIC_KEY_BASE64`.
-4. **Mockito inline mock-maker warning on JDK 23:** Non-blocking warning during unit tests; works normally.
-5. **No `protoc` binary installed on host:** gRPC uses `pranagrid-json` codec over HTTP/2 gRPC transport; canonical `.proto` is maintained in `contracts/protobuf/telemetry.proto` for binary stub generation when `protoc` is available.
-6. **PowerShell ExecutionPolicy blocks `npm.ps1` and direct `.ps1` execution:** Use `npm.cmd` and `powershell -ExecutionPolicy Bypass -File ...`.
+2. **Windows IPv6 `localhost` stall with `libpq`/`psycopg`:** Fixed in `app/config.py` by mapping `localhost` → `127.0.0.1` (leaves Docker service hostnames like `postgres` untouched).
+3. **Java 21 not installed:** `allocation-service` compiles cleanly to Java 21 bytecode (`--release 21`) on JDK 23.
+4. **Ephemeral Ed25519 checkpoint key in dev:** Production deployments must supply persistent KMS-managed keys.
+5. **No `protoc` binary installed on host:** gRPC uses `pranagrid-json` codec over HTTP/2; canonical `.proto` is maintained in `contracts/protobuf/telemetry.proto`.
+6. **Local demo embeddings & templates:** `GEMINI_API_KEY`/`GROQ_API_KEY` are unset; coordinator runs deterministically offline with `HashEmbeddingProvider` and `DETERMINISTIC_TEMPLATE` rationales. Replace `SYNTHETIC_DEMO_SOP` with official NOTTO/ROTTO PDFs before any pilot.
+7. **PowerShell ExecutionPolicy blocks `npm.ps1` and direct `.ps1` execution:** Use `npm.cmd` and `powershell -ExecutionPolicy Bypass -File ...`.
 
 ## Next Step
 
-- **Phase 2 is COMPLETE.** Say **"start Phase 3"** to build **`services/coordinator-agent/`** (Python + FastAPI + LangGraph + citation-aware RAG with pgvector + OCR document extraction + emergency coordination packet + human approval workflow).
+- **Phase 3 is COMPLETE.** Say **"start Phase 4"** (and optionally **"commit & push Phase 3"**) to build **`services/realtime-hub/`** (Node.js + Express + TypeScript + Socket.IO + MongoDB) and **`frontend/`** (React + TypeScript + Redux Toolkit + Redux Saga + Tailwind CSS + Paramedic PWA).

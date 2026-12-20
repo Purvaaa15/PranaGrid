@@ -1,0 +1,14 @@
+fastapi==0.115.6
+uvicorn==0.34.0
+pydantic==2.10.5
+psycopg[binary]==3.2.4
+pgvector==0.3.6
+langgraph==0.2.67
+langchain-core==0.3.31
+pypdf==5.1.0
+pytesseract==0.3.13
+Pillow==11.1.0
+python-multipart==0.0.20
+httpx==0.28.1
+kafka-python-ng==2.2.3
+pytest==8.3.4
