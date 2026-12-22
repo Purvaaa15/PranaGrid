@@ -35,9 +35,9 @@ services:
       - redpanda
       - start
       - --kafka-addr=internal://0.0.0.0:${REDPANDA_KAFKA_INTERNAL_PORT:-9092},external://0.0.0.0:${REDPANDA_KAFKA_EXTERNAL_PORT:-19092}
-      - --advertise-kafka-addr=internal://redpanda:${REDPANDA_KAFKA_INTERNAL_PORT:-9092},external://localhost:${REDPANDA_KAFKA_EXTERNAL_PORT:-19092}
+      - --advertise-kafka-addr=internal://redpanda:${REDPANDA_KAFKA_INTERNAL_PORT:-9092},external://127.0.0.1:${REDPANDA_KAFKA_EXTERNAL_PORT:-19092}
       - --pandaproxy-addr=internal://0.0.0.0:8082,external://0.0.0.0:${REDPANDA_PANDAPROXY_PORT:-18082}
-      - --advertise-pandaproxy-addr=internal://redpanda:8082,external://localhost:${REDPANDA_PANDAPROXY_PORT:-18082}
+      - --advertise-pandaproxy-addr=internal://redpanda:8082,external://127.0.0.1:${REDPANDA_PANDAPROXY_PORT:-18082}
       - --schema-registry-addr=internal://0.0.0.0:8081,external://0.0.0.0:${REDPANDA_SCHEMA_REGISTRY_PORT:-18081}
       - --rpc-addr=redpanda:33145
       - --advertise-rpc-addr=redpanda:33145

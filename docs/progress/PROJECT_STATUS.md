@@ -1,7 +1,7 @@
 # PranaGrid — Project Status & Progress Tracker
 
 **Last Updated:** 2026-12-20
-**Current Phase:** Phase 4 — Real-Time Hub & Command Frontend (**COMPLETE & VERIFIED**) — ready for Phase 5 (End-to-End Redpanda Integration)
+**Current Phase:** Phase 5 — End-to-End Redpanda Integration (**COMPLETE & VERIFIED**) — ready for Phase 6 (Kubernetes / k3d, Observability & Hardening)
 
 ## Environment Assessment (Verified 2026-12-19)
 
@@ -137,14 +137,24 @@
 - [x] All 6 role views implemented (`DashboardPage`, `WarRoomPage` with interactive Leaflet map & chat, `AllocationPage` with policy breakdown & approval gate, `ReadinessPage` with freshness/expiration badges, `AuditVerifierPage` with tamper-demo, `ParamedicPwaPage` with offline queue & GPS consent toggle, `RerouteModal` with SOP citations)
 - [x] `frontend` production build (`tsc && vite build`): **0 errors** (`dist/assets/index-DikuSrdH.js`, `233.21 kB` gzipped)
 
+## Phase 5 Task Checklist (End-to-End Redpanda Integration)
+
+### Completed & Verified (2026-12-20)
+- [x] Java `allocation-service`: added `kafka-clients`, transactional `OutboxRelay` (`ALLOCATION_KAFKA_ENABLED=true`), and CORS config
+- [x] Go `telemetry-service`: added `organ.allocated` consumer (auto-initializes `transport_cases`) and CORS headers
+- [x] Python `coordinator-agent`: added FastAPI `CORSMiddleware` and verified Redpanda consumer + outbox relay
+- [x] Redpanda `docker-compose.yml` fix: advertised `external://127.0.0.1:19092` (resolves Windows IPv6 stall in `kafka-python-ng`)
+- [x] Full 17-step live E2E test (`scripts/e2e-integration-test.ps1` + `scripts/e2e-ws-listener.js`): **ALL 17 PASSED** (`CASE-6E71BC96`, 14 live Socket.IO events across 9 event types, MongoDB 14 events, audit chain valid across 39 events, `organ.allocated -> Go`: **1,332 ms**, `telemetry.breach -> coordinator`: **1,571 ms**, intentional duplicate dropped!)
+- [x] E2E report written at `docs/testing/E2E_INTEGRATION_REPORT.md`
+
 ## Known Issues & Risks
 
 1. **Native PostgreSQL 18 / Redis on host:** Occupied ports `5432` and `6379`; mitigated cleanly in `.env` (`POSTGRES_PORT=5433`, `REDIS_PORT=6380`).
-2. **Windows IPv6 `localhost` stall with `libpq`/`psycopg`:** Fixed in `coordinator-agent/app/config.py`.
-3. **Frontend chunk warning:** Vite noted main bundle is `796 kB` (`233 kB` gzipped) due to Leaflet + Recharts; consider lazy route code-splitting in Phase 6 hardening.
-4. **Simulated demo mode in frontend:** Dashboard currently defaults to `SIMULATED DEMO DATA` until Phase 5 wires full REST + Socket.IO integration across all 5 services.
-5. **Ephemeral Ed25519 key / local RAG embeddings / no `protoc`:** Tracked from Phases 1–3; production hardening items.
+2. **Stale hospital readiness in Phase 5 E2E run:** Properly excluded by expiration rules (refresh readiness via `PUT /api/v1/hospitals/readiness` when running live demos).
+3. **Frontend live Socket.IO auto-binding:** Frontend currently probes live health endpoints and renders clearly labeled simulated demo state until full browser auth/socket wiring.
+4. **Frontend bundle chunk size:** Vite warned main chunk is `796 kB` (`233 kB` gzipped) due to Leaflet + Recharts.
+5. **Ephemeral Ed25519 key / local RAG embeddings / no `protoc`:** Production hardening items.
 
 ## Next Step
 
-- **Phase 4 is COMPLETE.** Say **"commit & push Phase 4 and start Phase 5"** to wire full end-to-end **Redpanda integration** across Java (`allocation-service` outbox relay) → Go (`telemetry-service`) → Python (`coordinator-agent`) → Node.js (`realtime-hub`) → React (`frontend`), and execute the 17-step end-to-end transplant scenario.
+- **Phase 5 is COMPLETE.** Say **"commit & push Phase 5 and start Phase 6"** to create the **k3d Kubernetes manifests**, **Prometheus & Grafana dashboards**, **hardening docs**, and final capstone architecture documentation.

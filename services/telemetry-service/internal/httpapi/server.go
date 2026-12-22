@@ -10,7 +10,7 @@ import (
 	"github.com/Purvaaa15/PranaGrid/services/telemetry-service/internal/store"
 )
 
-func NewMux(proc *processor.Processor, s store.Store, c cache.LiveStateCache) *http.ServeMux {
+func NewMux(proc *processor.Processor, s store.Store, c cache.LiveStateCache) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -45,7 +45,16 @@ func NewMux(proc *processor.Processor, s store.Store, c cache.LiveStateCache) *h
 		writeJSON(w, http.StatusOK, tc)
 	})
 
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Correlation-Id")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

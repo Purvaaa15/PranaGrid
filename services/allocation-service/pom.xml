@@ -96,6 +96,12 @@
             <version>${commons-csv.version}</version>
         </dependency>
 
+        <!-- Redpanda / Kafka Outbox Relay (enabled via pranagrid.kafka.enabled=true) -->
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-clients</artifactId>
+        </dependency>
+
         <!-- Testing -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

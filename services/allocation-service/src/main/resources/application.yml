@@ -55,6 +55,10 @@ springdoc:
 
 pranagrid:
   env: ${PRANAGRID_ENV:development}
+  kafka:
+    enabled: ${ALLOCATION_KAFKA_ENABLED:false}
+    brokers: ${KAFKA_BROKERS:localhost:19092}
+    outbox-poll-ms: ${ALLOCATION_OUTBOX_POLL_MS:1000}
   security:
     jwt:
       issuer: ${JWT_ISSUER:pranagrid-local}

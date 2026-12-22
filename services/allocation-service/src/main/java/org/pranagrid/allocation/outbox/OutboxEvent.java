@@ -49,6 +49,11 @@ public class OutboxEvent {
         this.createdAt = createdAt;
     }
 
+    public void markPublished(Instant now) {
+        this.status = "PUBLISHED";
+        this.publishedAt = now;
+    }
+
     public UUID getId() { return id; }
     public String getTopic() { return topic; }
     public String getPartitionKey() { return partitionKey; }

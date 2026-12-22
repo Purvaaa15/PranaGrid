@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,6 +16,7 @@ import (
 	"github.com/Purvaaa15/PranaGrid/services/telemetry-service/internal/broker"
 	"github.com/Purvaaa15/PranaGrid/services/telemetry-service/internal/cache"
 	"github.com/Purvaaa15/PranaGrid/services/telemetry-service/internal/config"
+	"github.com/Purvaaa15/PranaGrid/services/telemetry-service/internal/domain"
 	"github.com/Purvaaa15/PranaGrid/services/telemetry-service/internal/grpcapi"
 	"github.com/Purvaaa15/PranaGrid/services/telemetry-service/internal/httpapi"
 	"github.com/Purvaaa15/PranaGrid/services/telemetry-service/internal/monitor"
@@ -101,6 +103,41 @@ func main() {
 		logger.Info("HTTP health/metrics server listening", "port", cfg.HTTPPort)
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("http serve failed", "error", err.Error())
+		}
+	}()
+
+	// Start Redpanda consumer for organ.allocated (auto-initializes transport cases from allocation-service)
+	go func() {
+		allocReader := broker.NewKafkaReader(cfg.KafkaBrokers, cfg.KafkaGroupID+"-alloc", "organ.allocated")
+		defer func() { _ = allocReader.Close() }()
+		logger.Info("consuming Redpanda topic", "topic", "organ.allocated")
+		for {
+			msg, err := allocReader.FetchMessage(ctx)
+			if err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				time.Sleep(500 * time.Millisecond)
+				continue
+			}
+			var env domain.EventEnvelope
+			if err := json.Unmarshal(msg.Value, &env); err == nil && env.CaseID != "" {
+				dup, _ := pgStore.IsDuplicate(ctx, env.EventID)
+				if !dup {
+					organType, _ := env.Payload["organType"].(string)
+					if organType == "" {
+						organType = "HEART"
+					}
+					ambID := "AMB-UNASSIGNED"
+					if v, ok := env.Payload["ambulance_id"].(string); ok && v != "" {
+						ambID = v
+					}
+					_, _ = pgStore.GetOrInitCase(ctx, env.CaseID, ambID, organType, env.OccurredAt, 0, 240)
+					_ = pgStore.MarkProcessed(ctx, env.EventID, time.Now().UTC())
+					logger.Info("initialized transport case from organ.allocated", "case_id", env.CaseID, "organ_type", organType, "correlation_id", env.CorrelationID)
+				}
+			}
+			_ = allocReader.CommitMessages(ctx, msg)
 		}
 	}()
 
