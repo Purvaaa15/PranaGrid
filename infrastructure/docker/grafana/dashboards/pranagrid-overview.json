@@ -1,0 +1,58 @@
+{
+  "title": "PranaGrid Platform Overview",
+  "uid": "pranagrid-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "tags": ["pranagrid", "healthcare", "logistics"],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Telemetry Ingested (Total)",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "pranagrid_telemetry_ingested_total", "refId": "A" }]
+    },
+    {
+      "id": 2,
+      "title": "Cold-Chain Breaches (Total)",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "pranagrid_telemetry_breaches_total", "refId": "A" }]
+    },
+    {
+      "id": 3,
+      "title": "Telemetry Duplicates Dropped",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "pranagrid_telemetry_duplicates_total", "refId": "A" }]
+    },
+    {
+      "id": 4,
+      "title": "Realtime Hub Connected Clients",
+      "type": "stat",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "pranagrid_realtime_connected_clients", "refId": "A" }]
+    },
+    {
+      "id": 5,
+      "title": "Telemetry Rate & Breaches Over Time",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "targets": [
+        { "expr": "rate(pranagrid_telemetry_ingested_total[1m])", "legendFormat": "ingested/s", "refId": "A" },
+        { "expr": "rate(pranagrid_telemetry_breaches_total[1m])", "legendFormat": "breaches/s", "refId": "B" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Coordinator Workflows & Guidelines",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "targets": [
+        { "expr": "pranagrid_coordinator_workflows_total", "legendFormat": "workflows", "refId": "A" },
+        { "expr": "pranagrid_coordinator_guidelines_total", "legendFormat": "guidelines", "refId": "B" }
+      ]
+    }
+  ]
+}

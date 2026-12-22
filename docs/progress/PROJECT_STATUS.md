@@ -1,7 +1,7 @@
 # PranaGrid — Project Status & Progress Tracker
 
-**Last Updated:** 2026-12-20
-**Current Phase:** Phase 5 — End-to-End Redpanda Integration (**COMPLETE & VERIFIED**) — ready for Phase 6 (Kubernetes / k3d, Observability & Hardening)
+**Last Updated:** 2026-12-22
+**Current Phase:** Phase 6 — Kubernetes (`k3d`), Observability & Hardening (**ALL 7 PHASES BUILT** — `k3d` & Prometheus/Grafana runtime optional/unverified until `k3d` installed)
 
 ## Environment Assessment (Verified 2026-12-19)
 
@@ -147,14 +147,33 @@
 - [x] Full 17-step live E2E test (`scripts/e2e-integration-test.ps1` + `scripts/e2e-ws-listener.js`): **ALL 17 PASSED** (`CASE-6E71BC96`, 14 live Socket.IO events across 9 event types, MongoDB 14 events, audit chain valid across 39 events, `organ.allocated -> Go`: **1,332 ms**, `telemetry.breach -> coordinator`: **1,571 ms**, intentional duplicate dropped!)
 - [x] E2E report written at `docs/testing/E2E_INTEGRATION_REPORT.md`
 
+## Phase 6 Task Checklist (Kubernetes, Observability & Hardening)
+
+### Completed (Artifacts Created & Statically Validated 2026-12-22)
+- [x] Observability overlay: `infrastructure/docker/docker-compose.observability.yml` (Prometheus `256m` + Grafana `256m`)
+- [x] Prometheus scrape config (`prometheus/prometheus.yml`) targeting Redpanda, `telemetry-service`, `coordinator-agent`, `realtime-hub`, and `allocation-service`
+- [x] Grafana auto-provisioned datasource + `pranagrid-overview.json` dashboard
+- [x] Frontend multi-stage Nginx container (`frontend/Dockerfile` + `frontend/nginx.conf`)
+- [x] Lightweight `k3d` cluster config & Kubernetes manifests (`infrastructure/k3d/00..50*.yaml` + `01-secrets.example.yaml` + `README.md`)
+- [x] Final architecture & security docs: `docs/architecture/SYSTEM_ARCHITECTURE.md` and `docs/security/HARDENING_CHECKLIST.md`
+
+### Optional Runtime Verification (Not Executed — `k3d` Not Installed)
+- [ ] Install `k3d` (`winget install -e --id k3d.k3d`), build/import local images, apply manifests, test pod restart recovery
+- [ ] Start Prometheus + Grafana overlay and verify live scraped dashboards
+
 ## Known Issues & Risks
 
 1. **Native PostgreSQL 18 / Redis on host:** Occupied ports `5432` and `6379`; mitigated cleanly in `.env` (`POSTGRES_PORT=5433`, `REDIS_PORT=6380`).
 2. **Stale hospital readiness in Phase 5 E2E run:** Properly excluded by expiration rules (refresh readiness via `PUT /api/v1/hospitals/readiness` when running live demos).
-3. **Frontend live Socket.IO auto-binding:** Frontend currently probes live health endpoints and renders clearly labeled simulated demo state until full browser auth/socket wiring.
-4. **Frontend bundle chunk size:** Vite warned main chunk is `796 kB` (`233 kB` gzipped) due to Leaflet + Recharts.
-5. **Ephemeral Ed25519 key / local RAG embeddings / no `protoc`:** Production hardening items.
+3. **`k3d` CLI not installed:** `kubectl` is present via Docker Desktop; `k3d` manifests are ready to apply once `k3d` is installed.
+4. **Frontend live Socket.IO auto-binding & bundle splitting:** Future polish items documented in `SYSTEM_ARCHITECTURE.md`.
+5. **Non-clinical demo data & ephemeral Ed25519 keys:** Tracked in `docs/security/HARDENING_CHECKLIST.md`.
 
-## Next Step
-
-- **Phase 5 is COMPLETE.** Say **"commit & push Phase 5 and start Phase 6"** to create the **k3d Kubernetes manifests**, **Prometheus & Grafana dashboards**, **hardening docs**, and final capstone architecture documentation.
+## Roadmap Status Summary
+- **Phase 0 (Foundation & Docker Stack):** COMPLETE & LIVE-VERIFIED (`~267 MiB` idle)
+- **Phase 1 (`allocation-service` Java/Spring Boot):** COMPLETE & LIVE-VERIFIED (`12/12` unit + `12/12` live + tamper detection)
+- **Phase 2 (`telemetry-service` Go/gRPC/TimescaleDB/Redis):** COMPLETE & LIVE-VERIFIED (unit + live gRPC + Redpanda)
+- **Phase 3 (`coordinator-agent` Python/FastAPI/LangGraph/pgvector/OCR):** COMPLETE & LIVE-VERIFIED (`6/6` pytest + live smoke test)
+- **Phase 4 (`realtime-hub` Node/Socket.IO/MongoDB + `frontend` React/Redux/PWA):** COMPLETE & LIVE-VERIFIED (`3/3` hub tests + MongoDB + Vite build)
+- **Phase 5 (End-to-End Redpanda Integration):** COMPLETE & LIVE-VERIFIED (all 17 steps passed across all 4 services + Socket.IO + MongoDB + audit chain)
+- **Phase 6 (k3d, Observability, Hardening & Capstone Docs):** ARTIFACTS & DOCS COMPLETE (runtime `k3d`/Grafana optional)

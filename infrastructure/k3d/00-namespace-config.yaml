@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pranagrid
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pranagrid-config
+  namespace: pranagrid
+data:
+  PRANAGRID_ENV: "development"
+  POSTGRES_HOST: "host.k3d.internal"
+  POSTGRES_PORT: "5433"
+  REDIS_HOST: "host.k3d.internal"
+  REDIS_PORT: "6380"
+  KAFKA_BROKERS: "host.k3d.internal:19092"
+  MONGODB_URI: "mongodb://host.k3d.internal:27017/pranagrid_realtime"
+  ALLOCATION_DB_NAME: "pranagrid_allocation"
+  ALLOCATION_DB_USER: "allocation_user"
+  TELEMETRY_DB_NAME: "pranagrid_telemetry"
+  TELEMETRY_DB_USER: "telemetry_user"
+  COORDINATOR_DB_NAME: "pranagrid_coordinator"
+  COORDINATOR_DB_USER: "coordinator_user"
+  ALLOCATION_KAFKA_ENABLED: "true"
+  COORDINATOR_KAFKA_ENABLED: "true"
+  REALTIME_KAFKA_ENABLED: "true"
+  JWT_ISSUER: "pranagrid-local"
+  TELEMETRY_HTTP_URL: "http://telemetry-service:8082"

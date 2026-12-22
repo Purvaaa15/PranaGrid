@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: allocation-service
+  namespace: pranagrid
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: allocation-service
+  template:
+    metadata:
+      labels:
+        app: allocation-service
+    spec:
+      containers:
+        - name: allocation-service
+          image: pranagrid/allocation-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: pranagrid-config
+            - secretRef:
+                name: pranagrid-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8081
+            initialDelaySeconds: 40
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: allocation-service
+  namespace: pranagrid
+spec:
+  selector:
+    app: allocation-service
+  ports:
+    - name: http
+      port: 8081
+      targetPort: 8081
